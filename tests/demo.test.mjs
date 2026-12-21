@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {resolveObjectURL} from "node:buffer";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {render} from "../demo/effects.mjs";
@@ -104,3 +105,73 @@ test("animated PNG and WebP are refused before decoding", () => {
   webp.setUint8(20, 2);
   assert.throws(() => inspect(webp.buffer), /靜態/);
 });
+
+test("moving sliders during import and rendering prepares once and publishes only the latest frame",
+  {timeout: 4000}, async t => {
+    // Exercise the shared controller with a delayed response at each processing step.
+    const nodes = new Map();
+    function element(id) {
+      if (!nodes.has(id)) nodes.set(id, {
+        dataset: {}, style: {setProperty() {}}, addEventListener() {},
+        querySelector: element, setAttribute() {},
+      });
+      return nodes.get(id);
+    }
+    const mode = element("structure");
+    mode.dataset.mode = "structure";
+    const decoded = [];
+    const browser = {
+      document: {
+        createElement: element, getElementById: element, querySelector: element, addEventListener() {},
+        querySelectorAll: selector => selector === "[data-mode]" ? [mode] : [],
+      },
+      window: {addEventListener() {}},
+      ResizeObserver: class { observe() {} },
+      Image: class { async decode() { decoded.push(this.src); } },
+    };
+    Object.assign(globalThis, browser);
+    t.after(() => {
+      for (const name in browser) delete globalThis[name];
+      for (const url of decoded) URL.revokeObjectURL(url);
+    });
+    const preparing = Promise.withResolvers();
+    const rendering = Promise.withResolvers();
+    const finished = Promise.withResolvers();
+    const requests = [];
+    t.mock.method(globalThis, "fetch", async path => {
+      if (path instanceof URL) return new Response("sample");
+      requests.push(path);
+      if (requests.length === 1 || path.includes("value=40")) {
+        const wait = Promise.withResolvers();
+        const stage = requests.length === 1 ? preparing : rendering;
+        stage.resolve(wait.resolve);
+        await wait.promise;
+      }
+      return new Response(path);
+    });
+    element("stage").setAttribute = (key, value) => {
+      if (key === "aria-busy" && value === "false") finished.resolve();
+    };
+    await import("../static/studio.js");
+    for (const [step, value] of [[preparing, 40], [rendering, 85]]) {
+      const resume = await step.promise;
+      element("value").valueAsNumber = value;
+      element("value").oninput();
+      assert.equal(element("download").disabled, true);
+      resume();
+    }
+    await finished.promise;
+    assert.deepEqual(requests, [
+      "/api/prepare", "/api/render?mode=structure&value=40&opacity=94",
+      "/api/render?mode=structure&value=85&opacity=94",
+    ]);
+    assert.equal(element("download").disabled, false);
+    assert.equal(element("alert").hidden, true);
+    assert.deepEqual(decoded, [element("original").src, element("processed").src]);
+    const link = element("a");
+    link.click = t.mock.fn();
+    element("download").onclick();
+    assert.equal(link.click.mock.callCount(), 1);
+    assert.equal(link.href, element("processed").src);
+    assert.equal(await resolveObjectURL(link.href).text(), requests.at(-1));
+  });
