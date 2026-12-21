@@ -5,11 +5,14 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8">
+  {% if browser %}
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  {% endif %}
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Neural Architect · 建築影像工作室</title>
-  <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/studio.css">
-  <script src="/static/studio.js" defer></script>
+  <link rel="icon" href="./static/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./static/studio.css">
+  <script src="./static/studio.js" type="module"></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -28,7 +31,7 @@
 
 <header>
   <div class="bar page">
-    <div class="brand"><img alt="" src="/static/mark.svg" width="34" height="34">Neural Architect</div>
+    <div class="brand"><img alt="" src="./static/mark.svg" width="34" height="34">Neural Architect</div>
     <div class="actions">
       <button id="helpButton" aria-label="使用說明">{{ icon("help") }}<span>使用說明</span></button>
       <button id="import" class="dark">{{ icon("upload") }}匯入圖片</button>
@@ -49,7 +52,7 @@
     </div>
     <div id="stage" data-view="split" tabindex="-1">
       <div class="art">
-        <img id="original" alt="原始圖片" draggable="false" src="/static/pavilion.webp">
+        <img id="original" alt="原始圖片" draggable="false" src="./static/pavilion.webp">
         <img id="processed" alt="套用影像效果後的圖片" draggable="false" hidden>
         <div class="divider" aria-hidden="true"><span>{{ icon("slide") }}</span></div>
         <input type="range" id="compare" min="0" max="100" value="53" aria-label="調整原圖與效果的分界">
@@ -72,7 +75,7 @@
     <div class="modes" role="group" aria-label="處理方式">
       {% for key, name, tech in [('structure', '結構線稿', 'Canny'), ('luminance', '亮度假彩', 'False color'), ('regions', '色彩分區', 'K-means')] %}
       <button class="mode" data-mode="{{ key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">
-        <img src="/static/{{ key }}.webp" alt="">
+        <img src="./static/{{ key }}.webp" alt="">
         <span><b>{{ name }}</b><small lang="en">{{ tech }}</small></span>
         <i>{{ icon("checked") }}</i>
       </button>
@@ -88,7 +91,7 @@
       </label>
     </div>
     <button id="download" disabled>{{ icon("down") }}下載 PNG</button>
-    <div class="privacy">{{ icon("shield") }}僅在本機處理，不儲存圖片</div>
+    <div class="privacy">{{ icon("shield") }}{{ "瀏覽器內處理，圖片不會上傳" if browser else "僅在本機處理，不儲存圖片" }}</div>
   </aside>
 </main>
 <dialog aria-labelledby="about">
@@ -98,7 +101,11 @@
   <h3>預覽與匯出</h3>
   <p>拖曳分隔線或使用方向鍵調整比較位置。下載的是整張效果圖，不含比較線、標籤或原圖中繼資料。輸出長邊最多 1,536 px，透明背景以白色填滿。</p>
   <h3>處理方式</h3>
+  {% if browser %}
+  <p>網頁版在瀏覽器裡以 JavaScript 和 Canvas 處理圖片。線稿與色帶會和本機 OpenCV 版略有差異。假彩色代表亮度，色彩分區依相近顏色分組，不估計距離或辨識物件。</p>
+  {% else %}
   <p>使用 OpenCV 和 NumPy 分析影像的邊緣、亮度與色彩。假彩色代表亮度，分區依顏色相似程度分組，沒有估計物體距離或辨識物件種類。</p>
+  {% endif %}
 </dialog>
 <noscript>請啟用 JavaScript 以檢視工作區。</noscript>
 </body></html>

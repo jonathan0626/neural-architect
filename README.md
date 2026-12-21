@@ -3,7 +3,13 @@
   <img src="./docs/images/cover.webp" width="100%" alt="Neural Architect · OpenCV Image Lab">
 </picture>
 
-Explore a building’s edges, light and palette in a local image editor. Drag the divider over the included courtyard illustration, adjust the effect, then export the full result as PNG.
+<p align="center">
+  <a href="https://jonathan0626.github.io/neural-architect/"><img src="./docs/images/demo.svg" width="232" alt="Open the Neural Architect image editor"></a>
+  <br>
+  <sub>The live demo processes images in your browser. Your files stay on your device.</sub>
+</p>
+
+Trace edges, map brightness and group colors in an architectural photograph. Drag the divider across the sample courtyard or import your own image, then export the result as a PNG.
 
 <p align="center">
   <a href="#run-locally">Quick start</a> &nbsp;·&nbsp;
@@ -42,6 +48,9 @@ Use **效果強度** to blend the effect with the source. **下載 PNG** saves t
 
 ## Image handling
 
+The [browser demo](demo/worker.js) uses a Web Worker and OffscreenCanvas. Its JavaScript edge detector and approximate Turbo palette can produce slightly different pixels from the local Python and OpenCV pipeline. For exact OpenCV output, run the app locally.
+
+
 - Import one static JPEG, PNG or WebP up to 8 MiB and 16 megapixels. Dimensions must be 16–8,192 px with an aspect ratio up to 24:1.
 - [The local server](app.py) reads bytes in memory. The browser keeps the current image until replacement or reload. The app writes no uploads to disk.
 - [The image pipeline](imaging.py) applies EXIF orientation, flattens transparency onto white and limits the long side to 1,536 px. Export includes only rendered pixels.
@@ -49,9 +58,12 @@ Use **效果強度** to blend the effect with the source. **下載 PNG** saves t
 
 ## Tests
 
+Build the browser version with `python tools/build_demo.py` and serve `dist/` over HTTP. The build only needs Jinja2, included with Flask. Use Node.js 22 or newer to test the browser algorithms.
+
 ```sh
 python -m unittest discover -s tests -v
 node --check static/studio.js
+node --test tests/demo.test.mjs
 ```
 
 The tests use synthetic images and the original pavilion illustration bundled with the app.
