@@ -97,23 +97,33 @@ async function preload(data) {
 // Serialize processing and skip superseded frames. The download always matches
 // the last acknowledged settings, even when a large image is still decoding.
 async function run() {
+  timer = null;
   if (running) return;
   running = true;
   const task = revision;
   let prepared;
   let output;
   try {
-    if (pending) {
+    // Normalization belongs to the file selection, not the slider revision.
+    // A replacement gets a fresh pending object, so it cannot reuse this blob.
+    if (pending && !pending.blob) {
       const next = pending;
       const file = next.sample ? await sample() : next.file;
-      const blob = await transform(file);
-      prepared = {name: next.name, sample: next.sample, blob, image: await preload(blob)};
+      if (next !== pending) return;
+      next.blob = await transform(file);
       if (task !== revision) return;
     }
-    const picture = prepared || source;
+    const picture = pending || source;
     if (!picture) return;
     const params = settingsKey();
-    output = await preload(await transform(picture.blob, params));
+    const rendered = await transform(picture.blob, params);
+    if (task !== revision) return;
+    if (pending) {
+      const {name, sample, blob} = picture;
+      prepared = {name, sample, blob, image: await preload(blob)};
+      if (task !== revision) return;
+    }
+    output = await preload(rendered);
     if (task !== revision) return;
     if (prepared) {
       if (source) URL.revokeObjectURL(source.image.src);
@@ -148,8 +158,10 @@ async function run() {
     if (prepared) URL.revokeObjectURL(prepared.image.src);
     if (output) URL.revokeObjectURL(output.src);
     running = false;
-    if (task !== revision) schedule();
-    else {
+    if (task !== revision) {
+      // Respect an outstanding debounce. If it already fired, drain the queue now.
+      if (timer === null) run();
+    } else {
       stage.setAttribute("aria-busy", "false");
       feedback("feedback");
     }
