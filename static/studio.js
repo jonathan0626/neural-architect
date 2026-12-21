@@ -1,4 +1,4 @@
-"use strict";
+import {transform} from "./processor.js";
 
 const $ = id => document.getElementById(id);
 const modes = {
@@ -29,17 +29,14 @@ function feedback(id, message = "") {
   $(id).textContent = message;
 }
 
-async function transform(path, image) {
-  const response = await fetch("/api/" + path, {
-    method: "POST", body: image,
-    headers: {"Content-Type": "application/octet-stream", "X-Workspace": "architect"},
-    signal: AbortSignal.timeout(30000),
-  });
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}));
-    throw new Error(data.error || "無法處理這張圖片。");
+let sampleBlob;
+async function sample() {
+  if (!sampleBlob) {
+    const response = await fetch(new URL("pavilion.webp", import.meta.url));
+    if (!response.ok) throw new Error("無法取得範例，請重新載入頁面。");
+    sampleBlob = await response.blob();
   }
-  return response.blob();
+  return sampleBlob;
 }
 
 function fit() {
@@ -108,15 +105,15 @@ async function run() {
   try {
     if (pending) {
       const next = pending;
-      const file = next.sample ? await (await fetch("/static/pavilion.webp")).blob() : next.file;
-      const blob = await transform("prepare", file);
+      const file = next.sample ? await sample() : next.file;
+      const blob = await transform(file);
       prepared = {name: next.name, sample: next.sample, blob, image: await preload(blob)};
       if (task !== revision) return;
     }
     const picture = prepared || source;
     if (!picture) return;
     const params = settingsKey();
-    output = await preload(await transform("render?" + params, picture.blob));
+    output = await preload(await transform(picture.blob, params));
     if (task !== revision) return;
     if (prepared) {
       if (source) URL.revokeObjectURL(source.image.src);
@@ -145,7 +142,7 @@ async function run() {
       pending = null;
       $("download").disabled = !resultUrl || renderedSettings !== settingsKey();
       feedback("alert", error instanceof TypeError || error instanceof DOMException
-        ? "處理中斷，請確認本機服務仍在執行，再按重設。" : error.message);
+        ? "處理中斷，請按重設或重新載入頁面。" : error.message);
     }
   } finally {
     if (prepared) URL.revokeObjectURL(prepared.image.src);

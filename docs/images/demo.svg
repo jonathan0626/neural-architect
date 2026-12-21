@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="232" height="54" viewBox="0 0 232 54" role="img" aria-label="Open the Neural Architect image editor">
+  <defs>
+    <linearGradient id="base" x2="1" y2="0.6">
+      <stop stop-color="#1847c7"/>
+      <stop offset="1" stop-color="#3465e7"/>
+    </linearGradient>
+  </defs>
+  <rect x=".5" y=".5" width="231" height="53" rx="13" fill="url(#base)" stroke="#a7caff" stroke-opacity=".55"/>
+  <g transform="translate(16 13) scale(.77)" fill="white">
+    <path d="M2 34V12L22 2v8L9 16.5V34zm11 0V19L33 9v8l-13 6.5V34zm11 0v-8l14-7v15h-7v-4l-1 .5V34z"/>
+  </g>
+  <path stroke="#fff" opacity=".23" d="M59 16v22"/>
+  <text x="129" y="33" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="16" text-anchor="middle" fill="#fff">Open live demo</text>
+  <path d="M199 33l12-12m-11 0h11v11" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
