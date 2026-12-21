@@ -3,4 +3,55 @@
   <img src="./docs/images/cover.webp" width="100%" alt="Neural Architect · OpenCV Image Lab">
 </picture>
 
-A local image workbench for Canny edges, false color and weighted color clustering.
+Explore a building’s edges, light and palette in a local image editor. Drag the divider over the included courtyard illustration, adjust the effect, then export the full result as PNG.
+
+<p align="center">
+  <a href="#run-locally">Quick start</a> &nbsp;·&nbsp;
+  <a href="./docs/desktop.webp">Desktop</a> &nbsp;·&nbsp;
+  <a href="./docs/mobile.webp">Mobile</a> &nbsp;·&nbsp;
+  <a href="https://github.com/jonathan0626/neural-architect/archive/refs/heads/main.zip">Download ZIP</a>
+</p>
+
+<picture>
+  <source media="(max-width: 640px)" srcset="./docs/mobile.webp">
+  <img src="./docs/desktop.webp" width="100%" alt="A courtyard illustration and its Canny linework, with a draggable divider, effect controls and PNG export">
+</picture>
+
+## Run locally
+
+Use Python 3.12. Create a virtual environment with `python -m venv .venv` and activate it with `source .venv/bin/activate` or `.\.venv\Scripts\Activate.ps1` in PowerShell.
+
+```sh
+python -m pip install --only-binary=:all: -r requirements.txt
+python app.py
+```
+
+Open [127.0.0.1:5050](http://127.0.0.1:5050). The interface is in Traditional Chinese. After installation, all processing and assets work offline.
+
+## Three ways to read a photograph
+
+| Tool | What it shows | Control |
+| --- | --- | --- |
+| 結構線稿 | Canny edges on a light background | Increase sensitivity to pick up finer details |
+| 亮度假彩 | Grayscale intensity mapped through OpenCV’s Turbo palette | Adjust contrast before mapping |
+| 色彩分區 | Similar colors grouped with weighted k-means | Choose 2–12 target colors |
+
+False color represents brightness. A color region can span unrelated objects. The methods estimate neither scene depth nor object identity.
+
+Use **效果強度** to blend the effect with the source. **下載 PNG** saves the entire processed image, independent of the divider position.
+
+## Image handling
+
+- Import one static JPEG, PNG or WebP up to 8 MiB and 16 megapixels. Dimensions must be 16–8,192 px with an aspect ratio up to 24:1.
+- [The local server](app.py) reads bytes in memory. The browser keeps the current image until replacement or reload. The app writes no uploads to disk.
+- [The image pipeline](imaging.py) applies EXIF orientation, flattens transparency onto white and limits the long side to 1,536 px. Export includes only rendered pixels.
+- Each request computes one effect. Color grouping clusters at most 32,768 occupied RGB bins with deterministic initialization.
+
+## Tests
+
+```sh
+python -m unittest discover -s tests -v
+node --check static/studio.js
+```
+
+The tests use synthetic images and the original pavilion illustration bundled with the app.

@@ -1,0 +1,104 @@
+{% macro icon(name) -%}
+<svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><use href="#{{ name }}"/></svg>
+{%- endmacro %}
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Neural Architect · 建築影像工作室</title>
+  <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/studio.css">
+  <script src="/static/studio.js" defer></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="upload" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 16V3M7 8l5-5 5 5"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 15V3M7 10l5 5 5-5"/></symbol>
+  <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 17v-5.5M12 7v.5"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M3 5v6h6M3.5 10A8.5 8.5 0 1 1 5 17"/></symbol>
+  <symbol id="slide" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></symbol>
+  <symbol id="split" viewBox="0 0 24 24"><path d="M9 5H3v14h6M15 5h6v14h-6M12 2v20"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+  <symbol id="checked" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6a10 10 0 0 0 8 10 10 10 0 0 0 8-10V5Zm-4 9 3 3 5-5"/></symbol>
+  <symbol id="samples" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 17 6-6 4 4 3-3 5 5"/><circle cx="16" cy="8" r="1"/></symbol>
+</svg>
+
+<header>
+  <div class="bar page">
+    <div class="brand"><img alt="" src="/static/mark.svg" width="34" height="34">Neural Architect</div>
+    <div class="actions">
+      <button id="helpButton" aria-label="使用說明">{{ icon("help") }}<span>使用說明</span></button>
+      <button id="import" class="dark">{{ icon("upload") }}匯入圖片</button>
+      <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <section class="preview" aria-label="影像預覽">
+    <div class="toolbar">
+      <div class="title"><h1 id="title">映池住宅</h1><span id="badge">範例</span></div>
+      <div class="tabs" role="group" aria-label="預覽方式">
+        <button data-view="before" aria-pressed="false">原圖</button>
+        <button data-view="split" aria-pressed="true">{{ icon("split") }}比較</button>
+        <button data-view="after" aria-pressed="false">效果</button>
+      </div>
+    </div>
+    <div id="stage" data-view="split" tabindex="-1">
+      <div class="art">
+        <img id="original" alt="原始圖片" draggable="false" src="/static/pavilion.webp">
+        <img id="processed" alt="套用影像效果後的圖片" draggable="false" hidden>
+        <div class="divider" aria-hidden="true"><span>{{ icon("slide") }}</span></div>
+        <input type="range" id="compare" min="0" max="100" value="53" aria-label="調整原圖與效果的分界">
+      </div>
+      <div class="overlay left">原圖</div>
+      <div class="overlay right" id="effect">結構線稿</div>
+      <button id="zoom" aria-label="放大預覽" title="放大預覽">{{ icon("expand") }}</button>
+      <div class="drop" hidden>{{ icon("upload") }}放開以匯入圖片</div>
+    </div>
+    <div class="caption">
+      <span id="dimensions"></span>
+      <span id="hint">拖曳分隔線，比較處理前後</span>
+      <button id="restore" hidden>{{ icon("samples") }}載入範例</button>
+    </div>
+    <div id="feedback" role="status" hidden></div>
+    <div id="alert" role="alert" hidden></div>
+  </section>
+  <aside aria-label="調整影像">
+    <div class="toolhead"><h2>影像調整</h2><button id="resetButton">{{ icon("reset") }}重設</button></div>
+    <div class="modes" role="group" aria-label="處理方式">
+      {% for key, name, tech in [('structure', '結構線稿', 'Canny'), ('luminance', '亮度假彩', 'False color'), ('regions', '色彩分區', 'K-means')] %}
+      <button class="mode" data-mode="{{ key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">
+        <img src="/static/{{ key }}.webp" alt="">
+        <span><b>{{ name }}</b><small lang="en">{{ tech }}</small></span>
+        <i>{{ icon("checked") }}</i>
+      </button>
+      {% endfor %}
+    </div>
+    <p id="description">沿著明暗交界描出建築輪廓，靈敏度越高，線條越細密。</p>
+    <div class="sliders">
+      <label><span id="control">邊緣靈敏度</span><output id="valueOut" for="value"></output>
+        <input type="range" id="value" min="0" max="100" value="64" aria-labelledby="control">
+      </label>
+      <label><span id="blend">效果強度</span><output id="opacityOut" for="opacity"></output>
+        <input type="range" id="opacity" min="0" max="100" value="94" aria-labelledby="blend">
+      </label>
+    </div>
+    <button id="download" disabled>{{ icon("down") }}下載 PNG</button>
+    <div class="privacy">{{ icon("shield") }}僅在本機處理，不儲存圖片</div>
+  </aside>
+</main>
+<dialog aria-labelledby="about">
+  <form method="dialog"><h2 id="about">使用說明</h2><button aria-label="關閉">{{ icon("cross") }}</button></form>
+  <h3>匯入圖片</h3>
+  <p>選擇圖片或將單張圖片拖到預覽區。支援 JPEG、PNG 與靜態 WebP，上限 8 MiB、1,600 萬像素，長邊最多 8,192 px，短邊至少 16 px，長寬比不超過 24:1。</p>
+  <h3>預覽與匯出</h3>
+  <p>拖曳分隔線或使用方向鍵調整比較位置。下載的是整張效果圖，不含比較線、標籤或原圖中繼資料。輸出長邊最多 1,536 px，透明背景以白色填滿。</p>
+  <h3>處理方式</h3>
+  <p>使用 OpenCV 和 NumPy 分析影像的邊緣、亮度與色彩。假彩色代表亮度，分區依顏色相似程度分組，沒有估計物體距離或辨識物件種類。</p>
+</dialog>
+<noscript>請啟用 JavaScript 以檢視工作區。</noscript>
+</body></html>
