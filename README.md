@@ -42,18 +42,18 @@ Open [127.0.0.1:5050](http://127.0.0.1:5050). The interface is in Traditional Ch
 | 亮度假彩 | Grayscale intensity mapped through OpenCV’s Turbo palette | Adjust contrast before mapping |
 | 色彩分區 | Similar colors grouped with weighted k-means | Choose 2–12 target colors |
 
-False color represents brightness. A color region can span unrelated objects. The methods estimate neither scene depth nor object identity.
+In **亮度假彩**, the scale maps the original grayscale intensity (0–255) to its color at full strength. It updates as you change contrast. A color region can span unrelated objects. The methods estimate neither scene depth nor object identity.
 
 Use **效果強度** to blend the effect with the source. **下載 PNG** saves the entire processed image, independent of the divider position.
 
 ## Image handling
 
-The [browser demo](demo/worker.js) uses a Web Worker and OffscreenCanvas. Its JavaScript edge detector and approximate Turbo palette can produce slightly different pixels from the local Python and OpenCV pipeline. For exact OpenCV output, run the app locally.
-
+The [browser demo](demo/worker.js) uses a Web Worker and OffscreenCanvas. We sampled the [Turbo scale](static/turbo.js) by passing all 256 gray levels through OpenCV 4.14’s `cv2.applyColorMap` with `COLORMAP_TURBO` and converting BGR to RGB. At full strength, identical RGB inputs produce matching false colors in both editors. Decoding, resizing, edge detection and partial blending can still differ between engines.
 
 - Import one static JPEG, PNG or WebP up to 8 MiB and 16 megapixels. Dimensions must be 16–8,192 px with an aspect ratio up to 24:1.
 - [The local server](app.py) reads bytes in memory. The browser keeps the current image until replacement or reload. The app writes no uploads to disk.
-- [The image pipeline](imaging.py) applies EXIF orientation, flattens transparency onto white and limits the long side to 1,536 px. The local editor maps 16-bit grayscale PNGs from 0–65,535 to 0–255 before applying effects. Exports contain only the rendered 8-bit RGB pixels.
+- [The image pipeline](imaging.py) applies EXIF orientation, flattens transparency onto white and limits the long side to 1,536 px. Exports contain only the rendered 8-bit RGB pixels.
+- The local editor expands bilevel and indexed PNGs before downsampling to preserve fine patterns. It maps 16-bit grayscale PNGs from 0–65,535 to 0–255 before applying effects.
 - Each request computes one effect. Color grouping clusters at most 32,768 occupied RGB bins with deterministic initialization.
 
 ## Tests
@@ -66,4 +66,4 @@ node --check static/studio.js
 node --test tests/demo.test.mjs
 ```
 
-The tests use synthetic images and the original pavilion illustration bundled with the app.
+The tests use synthetic images and the bundled pavilion illustration. With Node.js on your path, the Python suite also compares the browser’s false colors with OpenCV across all 101 contrast settings.

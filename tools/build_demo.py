@@ -15,6 +15,7 @@ ASSETS = {
         "luminance.webp",
         "studio.css",
         "studio.js",
+        "turbo.js",
     ),
     "demo": ("processor.js", "worker.js", "headers.mjs", "effects.mjs"),
 }

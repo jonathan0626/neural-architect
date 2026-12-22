@@ -1,11 +1,11 @@
 import {transform} from "./processor.js";
+import {colorScale} from "./turbo.js";
 
 const $ = id => document.getElementById(id);
 const modes = {
   structure: {control: "邊緣靈敏度", value: 64, opacity: 94,
     description: "沿著明暗交界描出建築輪廓，靈敏度越高，線條越細密。"},
-  luminance: {control: "明暗對比", value: 50, opacity: 100,
-    description: "將灰階亮度映射到色帶，從冷色到暖色看出陰影與採光的分布。"},
+  luminance: {control: "明暗對比", value: 50, opacity: 100},
   regions: {control: "色彩數量", value: 6, opacity: 100,
     description: "把相近的顏色合併成色塊，查看畫面中的主要配色與比例。"},
 };
@@ -66,7 +66,14 @@ function showControls() {
   for (const button of choices) button.setAttribute("aria-pressed", button.dataset.mode === mode);
   const settings = modes[mode];
   $("control").textContent = settings.control;
-  $("description").textContent = settings.description;
+  $("legend").hidden = mode !== "luminance";
+  $("description").hidden = mode === "luminance";
+  if (mode === "luminance") {
+    const strip = new ImageData(colorScale(settings.value), 256, 1);
+    $("scale").getContext("2d").putImageData(strip, 0, 0);
+  } else {
+    $("description").textContent = settings.description;
+  }
   $("value").min = mode === "regions" ? 2 : 0;
   $("value").max = mode === "regions" ? 12 : 100;
   for (const key of ["value", "opacity"]) {

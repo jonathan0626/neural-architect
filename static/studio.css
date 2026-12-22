@@ -86,7 +86,11 @@ h2 {font-size:21px; line-height:1.3; letter-spacing:-.02em}
 .mode[aria-pressed=true] {background:#edf3ff; border-color:var(--blue); color:var(--blue); box-shadow:inset 0 0 0 .5px var(--blue)}
 .mode[aria-pressed=true] i {background:var(--blue); border-color:var(--blue); color:white}
 .mode[aria-pressed=true] .icon {display:block}
-#description {font-size:14px; color:var(--muted); line-height:1.75; margin:16px 0 24px; min-height:49px}
+.guide {font-size:14px; color:var(--muted); line-height:1.75; margin:16px 0 24px; min-height:49px}
+#legend {display:grid; gap:5px; font-size:12px; line-height:1.35; font-variant-numeric:tabular-nums}
+#legend div {display:flex; justify-content:space-between; align-items:center}
+#legend div:first-child span:first-child {font-weight:600; color:var(--ink)}
+#scale {width:100%; height:10px; display:block; border-radius:3px}
 .sliders {padding:23px 0 14px; border-top:1px solid var(--line); display:grid; gap:14px}
 .sliders label {display:grid; grid-template-columns:1fr auto; align-items:center; font-size:15px; font-weight:600}
 output {font:600 14px/1.5 Consolas,monospace; color:var(--blue)}
@@ -121,7 +125,7 @@ dialog p {font-size:15px; line-height:1.75; color:var(--muted)}
   .mode img {width:60px; height:49px}
   .mode b {font-size:15px}
   .mode small {font-size:12px}
-  #description {margin:12px 0}
+  .guide {margin:12px 0}
   .sliders {padding:15px 0 7px; gap:4px}
   .sliders input {height:36px}
   .toolbar,.toolhead {margin-bottom:14px}
@@ -141,7 +145,7 @@ dialog p {font-size:15px; line-height:1.75; color:var(--muted)}
   .mode i {display:none}
   .sliders {grid-template-columns:1fr 1fr; gap:32px; padding-top:10px}
   .sliders input {height:43px}
-  #description {min-height:0; margin:12px 0}
+  .guide {min-height:0; margin:12px 0}
   .caption {min-height:38px}
 }
 @media (max-width:620px) {
@@ -174,7 +178,7 @@ dialog p {font-size:15px; line-height:1.75; color:var(--muted)}
   .mode b {font-size:14px}
   .mode small {display:none}
   .mode[aria-pressed=true] i {display:grid; position:absolute; right:8px; top:8px; width:17px; height:17px}
-  #description {font-size:13px; line-height:1.65; margin:10px 0 11px}
+  .guide {font-size:13px; line-height:1.65; margin:10px 0 11px}
   .sliders {grid-template-columns:1fr; gap:3px; padding:12px 0 9px}
   .sliders input {height:38px; margin:1px 0}
   .sliders label {font-size:14px}
