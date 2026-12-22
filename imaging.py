@@ -16,6 +16,26 @@ class ImageError(ValueError):
     """A validation error that can be shown in the workspace."""
 
 
+def _prepare_png(image: Image.Image) -> Image.Image:
+    """Resolve exact transparency keys before interpolation changes the samples."""
+    if image.mode == "I;16":
+        # Pillow's direct RGB conversion clips values above 255. Round the full
+        # 16-bit range with a small lookup table, not a full-size float array.
+        levels = ((np.arange(65536, dtype=np.uint32) + 128) // 257).astype(np.uint8)
+        key = image.info.get("transparency")
+        if isinstance(key, int) and 0 <= key < len(levels):
+            levels[key] = 255
+        gray = Image.fromarray(levels[np.asarray(image)])
+        if "exif" in image.info:
+            gray.info["exif"] = image.info["exif"]
+        return gray
+    if "transparency" in image.info and max(image.size) > MAX_SIDE:
+        # Pillow resizes RGBA using premultiplied alpha, so hidden colors
+        # cannot bleed into visible pixels at the boundary.
+        return image.convert("RGBA")
+    return image
+
+
 def decode(data: bytes) -> np.ndarray:
     """Bound image dimensions before decoding, then normalize orientation and alpha."""
     try:
@@ -30,6 +50,8 @@ def decode(data: bytes) -> np.ndarray:
             if source.format == "PNG":
                 source.verify()
         with Image.open(BytesIO(data), formats=FORMATS) as image:
+            if image.format == "PNG":
+                image = _prepare_png(image)
             image.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)
             image = ImageOps.exif_transpose(image)
             if image.has_transparency_data:

@@ -105,6 +105,55 @@ class StudioTests(unittest.TestCase):
         response = self.send(save(Image.new("RGBA", (24, 24), (255, 0, 0, 0))))
         self.assertTrue((decode(response.data) == 255).all())
 
+    def test_full_gray16_range_matches_8_bit_through_the_workbench(self):
+        ramp = np.arange(65536, dtype=np.uint16).reshape(256, 256)
+        expected = np.rint(ramp / 257).astype(np.uint8)
+        prepared = self.send(save(Image.fromarray(ramp)))
+        reference = self.send(save(Image.fromarray(expected)))
+        self.assertEqual(prepared.status_code, 200)
+        np.testing.assert_array_equal(
+            decode(prepared.data), np.repeat(expected[:, :, None], 3, axis=2)
+        )
+        for mode, value in (("structure", 75), ("luminance", 50), ("regions", 6)):
+            with self.subTest(mode=mode):
+                endpoint = f"render?mode={mode}&value={value}&opacity=100"
+                result = self.send(prepared.data, endpoint)
+                self.assertEqual(result.status_code, 200)
+                self.assertEqual(result.data, self.send(reference.data, endpoint).data)
+
+    def test_gray16_transparency_matches_the_exact_sample_before_rounding(self):
+        tags = Image.Exif()
+        tags[274] = 6
+        tags[315] = "Example author"
+        for key in (1, 32768, 65278):
+            with self.subTest(key=key):
+                pixels = np.full((16, 32), key + 1, np.uint16)
+                pixels[:, :16] = key
+                data = save(Image.fromarray(pixels), transparency=key, exif=tags)
+                result = self.send(data)
+                self.assertEqual(result.status_code, 200)
+                with Image.open(BytesIO(result.data)) as image:
+                    self.assertEqual(image.size, (16, 32))
+                    self.assertFalse(image.getexif())
+                    self.assertEqual(image.getpixel((0, 0)), (255, 255, 255))
+                    gray = round((key + 1) / 257)
+                    self.assertEqual(image.getpixel((0, 31)), (gray, gray, gray))
+
+    def test_resizing_keyed_transparency_cannot_create_false_edges(self):
+        for mode, key, white in (
+            ("L", 0, 255),
+            ("RGB", (255, 0, 0), (255, 255, 255)),
+            ("I;16", 32768, 65535),
+        ):
+            with self.subTest(mode=mode):
+                image = Image.new(mode, (2 * MAX_SIDE, 128), key)
+                image.paste(white, (MAX_SIDE, 0, 2 * MAX_SIDE, 128))
+                result = self.send(save(image, transparency=key))
+                self.assertEqual(result.status_code, 200)
+                rgb = decode(result.data)
+                self.assertEqual(rgb.shape, (64, MAX_SIDE, 3))
+                self.assertTrue((rgb == 255).all())
+
     def test_bad_files_and_animations_fail_cleanly(self):
         frame = Image.new("RGB", (32, 32), "red")
         animation = save(
