@@ -1,9 +1,15 @@
 // All effects consume an opaque RGBA buffer. Only the RGB channels are changed.
+import {colorScale} from "../static/turbo.js";
+
+// Fixed-point RGB-to-gray conversion with a single rounding step.
+function grayAt(data, p) {
+  return (9798 * data[p] + 19235 * data[p + 1] + 3735 * data[p + 2] + 16384) >> 15;
+}
+
 function luminance(data) {
   const gray = new Uint8Array(data.length / 4);
   for (let i = 0; i < gray.length; i++) {
-    const p = 4 * i;
-    gray[i] = (77 * data[p] + 150 * data[p + 1] + 29 * data[p + 2] + 128) >> 8;
+    gray[i] = grayAt(data, 4 * i);
   }
   return gray;
 }
@@ -85,24 +91,12 @@ function linework({data, width, height}, value, alpha) {
   }
 }
 
-// A short interpolated ramp approximates the desktop edition's Turbo color map.
-const ramp = [
-  [48,18,59], [64,65,168], [70,107,227], [56,156,251], [28,209,205],
-  [33,235,151], [97,252,108], [161,253,61], [204,237,52], [240,199,58],
-  [254,159,43], [245,99,21], [218,55,6], [173,21,1], [122,4,3],
-];
-
 function falseColor({data}, value, alpha) {
-  const gray = luminance(data);
-  const gain = 0.5 + value / 100;
-  for (let i = 0; i < gray.length; i++) {
-    const level = Math.max(0, Math.min(255, (gray[i] - 128) * gain + 128)) / 255;
-    const position = level * (ramp.length - 1);
-    const a = Math.min(Math.floor(position), ramp.length - 2);
+  const colors = colorScale(value);
+  for (let i = 0; i < data.length; i += 4) {
+    const offset = grayAt(data, i) * 4;
     for (let c = 0; c < 3; c++) {
-      const color = ramp[a][c] + (ramp[a + 1][c] - ramp[a][c]) * (position - a);
-      const j = i * 4 + c;
-      data[j] += (color - data[j]) * alpha;
+      data[i + c] += (colors[offset + c] - data[i + c]) * alpha;
     }
   }
 }

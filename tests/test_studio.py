@@ -1,3 +1,5 @@
+import shutil
+import subprocess
 import unittest
 from io import BytesIO
 from pathlib import Path
@@ -37,6 +39,38 @@ class TransformTests(unittest.TestCase):
         self.assertFalse(np.array_equal(vivid, render(image, "luminance", 5, 100)))
         self.assertEqual(len(np.unique(vivid[0], axis=0)), 4)
         np.testing.assert_array_equal(vivid[0], vivid[-1])
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js required for the browser engine")
+    def test_browser_false_color_matches_opencv_at_all_contrast_settings(self):
+        # A full gray ramp exercises every Turbo entry. The remaining colors
+        # also exercise RGB-to-gray rounding near lookup boundaries.
+        rgba = np.random.default_rng(0).integers(0, 256, (16, 256, 4), dtype=np.uint8)
+        rgba[0, :, :3] = np.arange(256, dtype=np.uint8)[:, None]
+        rgba[:, :, 3] = 255
+        script = """
+            import {readFileSync} from "node:fs";
+            import {render} from "./demo/effects.mjs";
+            const original = readFileSync(0);
+            for (let contrast = 0; contrast <= 100; contrast++) {
+              const data = new Uint8ClampedArray(original);
+              render({data, width: 256, height: 16}, "luminance", contrast, 100);
+              process.stdout.write(data);
+            }
+        """
+        result = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            cwd=Path(__file__).resolve().parents[1],
+            input=rgba.tobytes(),
+            stdout=subprocess.PIPE,
+            check=True,
+            timeout=15,
+        )
+        frames = np.frombuffer(result.stdout, dtype=np.uint8).reshape(101, *rgba.shape)
+        for contrast, frame in enumerate(frames):
+            with self.subTest(contrast=contrast):
+                expected = render(rgba[:, :, :3], "luminance", contrast, 100)
+                np.testing.assert_array_equal(frame[:, :, :3], expected)
+                self.assertTrue((frame[:, :, 3] == 255).all())
 
     def test_regions_use_a_bounded_reproducible_palette(self):
         image = swatches()
@@ -104,6 +138,32 @@ class StudioTests(unittest.TestCase):
     def test_alpha_becomes_white(self):
         response = self.send(save(Image.new("RGBA", (24, 24), (255, 0, 0, 0))))
         self.assertTrue((decode(response.data) == 255).all())
+
+    def test_reduced_palette_and_bilevel_pngs_preserve_fine_detail(self):
+        # A 2:1 reduction using nearest-neighbor samples only one checker color.
+        checks = np.tile(np.array([[0, 1], [1, 0]], dtype=np.uint8), (64, MAX_SIDE))
+        indexed = Image.fromarray(checks)
+        indexed.putpalette([255, 32, 0, 0, 64, 255])
+        bilevel = Image.fromarray(checks * 255).convert("1")
+        for image in (indexed, bilevel):
+            with self.subTest(mode=image.mode):
+                prepared = self.send(save(image))
+                self.assertEqual(prepared.status_code, 200)
+                expected = decode(save(image.convert("RGB")))
+                np.testing.assert_array_equal(decode(prepared.data), expected)
+
+    def test_palette_alpha_matches_explicit_rgba_before_and_after_resizing(self):
+        for width in (256, 2 * MAX_SIDE):
+            with self.subTest(width=width):
+                indexed = Image.new("P", (width, 128))
+                indexed.putpalette([255, 0, 0, 0, 0, 255])
+                indexed.paste(1, (width // 2, 0, width, 128))
+                indexed.info["transparency"] = bytes([0, 128])
+                expected = decode(save(indexed.convert("RGBA")))
+                actual = decode(save(indexed))
+                np.testing.assert_array_equal(actual, expected)
+                self.assertTrue((actual[:, 0] == 255).all())
+                self.assertTrue((actual[:, -1] == [127, 127, 255]).all())
 
     def test_full_gray16_range_matches_8_bit_through_the_workbench(self):
         ramp = np.arange(65536, dtype=np.uint16).reshape(256, 256)

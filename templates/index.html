@@ -81,7 +81,14 @@
       </button>
       {% endfor %}
     </div>
-    <p id="description">沿著明暗交界描出建築輪廓，靈敏度越高，線條越細密。</p>
+    <div class="guide">
+      <p id="description">沿著明暗交界描出建築輪廓，靈敏度越高，線條越細密。</p>
+      <div id="legend" hidden>
+        <div><span>原圖灰階</span><span>效果強度 100% 時的對照</span></div>
+        <canvas id="scale" width="256" height="1" aria-hidden="true"></canvas>
+        <div><span>0 暗</span><span>128</span><span>亮 255</span></div>
+      </div>
+    </div>
     <div class="sliders">
       <label><span id="control">邊緣靈敏度</span><output id="valueOut" for="value"></output>
         <input type="range" id="value" min="0" max="100" value="64" aria-labelledby="control">
@@ -102,10 +109,11 @@
   <p>拖曳分隔線或使用方向鍵調整比較位置。下載的是整張效果圖，不含比較線、標籤或原圖中繼資料。輸出長邊最多 1,536 px，透明背景以白色填滿。</p>
   <h3>處理方式</h3>
   {% if browser %}
-  <p>網頁版在瀏覽器裡以 JavaScript 和 Canvas 處理圖片。線稿與色帶會和本機 OpenCV 版略有差異。假彩色代表亮度，色彩分區依相近顏色分組，不估計距離或辨識物件。</p>
+  <p>網頁版在瀏覽器裡以 JavaScript 和 Canvas 處理圖片。解碼、縮放與線稿可能和本機 OpenCV 版略有差異。色彩分區依相近顏色分組，不估計距離或辨識物件。</p>
   {% else %}
   <p>使用 OpenCV 和 NumPy 分析影像的邊緣、亮度與色彩。假彩色代表亮度，分區依顏色相似程度分組，沒有估計物體距離或辨識物件種類。</p>
   {% endif %}
+  <p>亮度假彩的色帶依原圖灰階從暗到亮排列，調整明暗對比時會一起更新。效果強度低於 100% 時，圖片會混入原色。</p>
 </dialog>
 <noscript>請啟用 JavaScript 以檢視工作區。</noscript>
 </body></html>

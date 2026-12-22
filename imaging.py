@@ -29,10 +29,16 @@ def _prepare_png(image: Image.Image) -> Image.Image:
         if "exif" in image.info:
             gray.info["exif"] = image.info["exif"]
         return gray
-    if "transparency" in image.info and max(image.size) > MAX_SIDE:
+    if max(image.size) <= MAX_SIDE:
+        return image
+    if "transparency" in image.info:
         # Pillow resizes RGBA using premultiplied alpha, so hidden colors
         # cannot bleed into visible pixels at the boundary.
         return image.convert("RGBA")
+    # Pillow forces nearest-neighbor for 1 and P, even with LANCZOS selected.
+    # Filter actual intensities and colors, never the bit or palette indices.
+    if image.mode in ("1", "P"):
+        return image.convert("L" if image.mode == "1" else "RGB")
     return image
 
 
