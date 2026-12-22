@@ -53,7 +53,7 @@ The [browser demo](demo/worker.js) uses a Web Worker and OffscreenCanvas. Its Ja
 
 - Import one static JPEG, PNG or WebP up to 8 MiB and 16 megapixels. Dimensions must be 16–8,192 px with an aspect ratio up to 24:1.
 - [The local server](app.py) reads bytes in memory. The browser keeps the current image until replacement or reload. The app writes no uploads to disk.
-- [The image pipeline](imaging.py) applies EXIF orientation, flattens transparency onto white and limits the long side to 1,536 px. Export includes only rendered pixels.
+- [The image pipeline](imaging.py) applies EXIF orientation, flattens transparency onto white and limits the long side to 1,536 px. The local editor maps 16-bit grayscale PNGs from 0–65,535 to 0–255 before applying effects. Exports contain only the rendered 8-bit RGB pixels.
 - Each request computes one effect. Color grouping clusters at most 32,768 occupied RGB bins with deterministic initialization.
 
 ## Tests
