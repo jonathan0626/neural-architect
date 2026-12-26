@@ -55,6 +55,7 @@ The [browser demo](demo/worker.js) uses a Web Worker and OffscreenCanvas. We sam
 - [The image pipeline](imaging.py) applies EXIF orientation, flattens transparency onto white and limits the long side to 1,536 px. Exports contain only the rendered 8-bit RGB pixels.
 - The local editor expands bilevel and indexed PNGs before downsampling to preserve fine patterns. It maps 16-bit grayscale PNGs from 0–65,535 to 0–255 before applying effects.
 - Each request computes one effect. Color grouping clusters at most 32,768 occupied RGB bins with deterministic initialization.
+- The local editor precomputes a 256-color RGB palette for each contrast setting. Adjusting false color needs only a grayscale conversion and a lookup, with no full-frame floating-point buffer.
 
 ## Tests
 

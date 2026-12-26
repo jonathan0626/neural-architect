@@ -96,12 +96,22 @@ def linework(rgb, sensitivity):
     return cv2.GaussianBlur(output, (3, 3), 0.55)
 
 
+def _turbo_scales():
+    """Precompute all 101 RGB palettes in 76 KiB instead of scaling whole frames."""
+    gray = np.arange(256, dtype=np.float32) - 128
+    gain = (0.5 + np.arange(101) / 100).astype(np.float32)
+    values = np.clip(gray * gain[:, None] + 128, 0, 255)
+    mapped = cv2.applyColorMap(values.astype(np.uint8), cv2.COLORMAP_TURBO)
+    # OpenCV's custom palettes are continuous 256 x 1 images, copied as-is.
+    return cv2.cvtColor(mapped, cv2.COLOR_BGR2RGB).reshape(101, 256, 1, 3)
+
+
+_TURBO_SCALES = _turbo_scales()
+
+
 def luminance(rgb, contrast):
     gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
-    gain = 0.5 + contrast / 100
-    values = np.clip((gray.astype(np.float32) - 128) * gain + 128, 0, 255)
-    mapped = cv2.applyColorMap(values.astype(np.uint8), cv2.COLORMAP_TURBO)
-    return cv2.cvtColor(mapped, cv2.COLOR_BGR2RGB)
+    return cv2.applyColorMap(gray, _TURBO_SCALES[contrast])
 
 
 def color_regions(rgb, count):
@@ -166,5 +176,7 @@ def render(image: np.ndarray, mode: str, value: int | None, opacity: int | None)
     if not opacity:
         return image
     result = transform(image, value)
+    if opacity == 100:
+        return result
     alpha = opacity / 100
     return cv2.addWeighted(result, alpha, image, 1 - alpha, 0)
