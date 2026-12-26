@@ -5,6 +5,7 @@ from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
+import cv2
 import numpy as np
 from PIL import Image
 
@@ -39,6 +40,19 @@ class TransformTests(unittest.TestCase):
         self.assertFalse(np.array_equal(vivid, render(image, "luminance", 5, 100)))
         self.assertEqual(len(np.unique(vivid[0], axis=0)), 4)
         np.testing.assert_array_equal(vivid[0], vivid[-1])
+
+    def test_false_color_matches_opencv_for_every_gray_level_and_contrast(self):
+        levels = np.arange(256, dtype=np.uint8).reshape(16, 16)
+        image = cv2.cvtColor(levels, cv2.COLOR_GRAY2RGB)
+        for contrast in range(101):
+            with self.subTest(contrast=contrast):
+                gain = 0.5 + contrast / 100
+                values = np.clip((levels.astype(np.float32) - 128) * gain + 128, 0, 255)
+                expected = cv2.applyColorMap(values.astype(np.uint8), cv2.COLORMAP_TURBO)
+                np.testing.assert_array_equal(
+                    render(image, "luminance", contrast, 100),
+                    cv2.cvtColor(expected, cv2.COLOR_BGR2RGB),
+                )
 
     @unittest.skipUnless(shutil.which("node"), "Node.js required for the browser engine")
     def test_browser_false_color_matches_opencv_at_all_contrast_settings(self):
